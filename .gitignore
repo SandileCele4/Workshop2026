@@ -3,6 +3,7 @@
 .RData
 .DS_Store
 ._*
+.env
 *_files/
 /.quarto/
 /_site/

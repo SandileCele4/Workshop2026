@@ -31,8 +31,12 @@ ggplot(table_02, aes(ph)) +
 **Plot 1 (above). Answer in plain words:**
 
 1. What is the mark?
+A point (a small circle / dot). In ggplot, geom_jitter() draws the same mark as geom_point() — it just nudges points sideways so they don't pile on top of 
+ each other.   
 2. What mark property comes from what column?
+x says which group, y says the pH value, colour reinforces which group.
 3. How many rows of data made each mark?
+The dataset has 132 rows, so there are 132 points on the plot (some overlap when points have the same pH within the same arm, even with jitter).
 
 ```{r}
 #| echo: false
@@ -61,7 +65,7 @@ ggplot(table_02, aes(arm, ph)) +
 ## Part 2 — Build the plot
 
 ```{r}
-# step 1: ggplot(table_02, aes(ph)) + geom_histogram(), then add + facet_wrap(~ arm)
+ggplot(df, aes(x = arm, y = ph, fill = arm)) +              
 ```
 
 ```{r}

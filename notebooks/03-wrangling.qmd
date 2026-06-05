@@ -26,15 +26,17 @@ table_02
 
 **1. How many rows? What does one row represent?**
 
-*Your answer:*
+132 rows (plus a header). One row represents one measurement visit for one participant — so a specific person at a specific time point (baseline, week  
+ 1, or week 7) with their Nugent score, CRP, and pH.
 
-**2. After `table_02 |> filter(time_point == "baseline")`, how many rows? What does each row represent now?**
+**2. After `table_02 |> filter(time_point == "baseline")`,  many rows? What does eachowh row represent now?**
 
-*Your answer:*
+44 rows, one for each participant
 
 **3. After `table_02 |> count(arm)`, how many rows? What does each row represent now?**
 
-*Your answer:*
+Each row represents one treatment arm (placebo or treatment), with a column called n showing how many total visits that group has across all time       
+ points.
 
 ## Part 2 — Build the pipeline
 
@@ -42,14 +44,16 @@ Each step adds one verb on top of the previous pipeline. Run after each step.
 
 ```{r}
 # step 1: pipe table_02 into head()
+head(table_02)
 ```
 
 ```{r}
 # step 2: filter to the baseline time point
-```
+table_02|> filter(time_point == "baseline")
 
 ```{r}
 # step 3: add select() for pid, arm, ph, nugent_score, crp_blood
+select(pid, arm, ph, nugent_score, crp_blood)
 ```
 
 ```{r}

@@ -1,0 +1,180 @@
+---
+title: "Yogurt Study — Data Dictionary"
+subtitle: "Group 1 — Exploring the dataset"
+author: "Workshop participant"
+date: last-modified
+format:
+  html:
+    toc: true
+    code-fold: true
+    embed-resources: true
+editor: 
+  markdown: 
+    wrap: 72
+---
+
+## Overview
+
+This document describes the four CSV files in the **yogurt study** dataset
+(`data/group_a_yogurt/`). The study looks at whether eating yogurt affects the
+vaginal microbiome after antibiotic treatment.
+
+Participants were split into two **arms**:
+
+- **yogurt** — ate yogurt during the study
+- **unchanged_diet** — did not change their diet (control group)
+
+Each participant provided samples at two **time points**:
+
+- **baseline** — before any treatment
+- **after_antibiotic** — after a course of antibiotics
+
+The four files connect through a shared `sample_id`. You can join them with
+`inner_join()` or `left_join()` from the **dplyr** package.
+
+---
+
+## Setup
+
+```{r setup, message=FALSE}
+library(tidyverse)
+
+# Path to the data folder
+data_path <- here::here("data", "group_a_yogurt")
+```
+
+---
+
+## File 1: `00_sample_ids_yogurt.csv`
+
+**What one row represents:** one biological sample collected from one
+participant at one time point.
+
+```{r read-sample-ids}
+sample_ids <- read_csv(file.path(data_path, "00_sample_ids_yogurt.csv"))
+glimpse(sample_ids)
+```
+
+| Column       | Type    | Meaning |
+|--------------|---------|---------|
+| `pid`        | text    | **Participant ID** — a unique code for each person (e.g. `pid_25`). The same `pid` appears twice if that person was sampled at both time points. |
+| `time_point` | text    | When the sample was taken: `baseline` (before antibiotics) or `after_antibiotic`. |
+| `arm`        | text    | Which group the participant was assigned to: `yogurt` (ate yogurt) or `unchanged_diet` (control). |
+| `sample_id`  | text    | **Unique sample identifier** — the key used to link this row to the other CSV files. Starts with `UNCH` (unchanged diet) or `YOG` (yogurt). |
+
+---
+
+## File 2: `01_participant_metadata_yogurt.csv`
+
+**What one row represents:** one participant's demographic and health
+background. Each `pid` appears exactly once.
+
+```{r read-metadata}
+metadata <- read_csv(file.path(data_path, "01_participant_metadata_yogurt.csv"))
+glimpse(metadata)
+```
+
+| Column                | Type    | Meaning |
+|-----------------------|---------|---------|
+| `pid`                 | text    | **Participant ID** — matches `sample_ids$pid`. |
+| `arm`                 | text    | Same as above: `yogurt` or `unchanged_diet`. |
+| `days_since_last_sex` | number  | How many days ago the participant last had sex. |
+| `birth_control`       | text    | Type of birth control: `no hormonal birth control` or `Depoprovera` (an injectable hormonal contraceptive). |
+| `age`                 | number  | Age in years. |
+| `education`           | text    | Highest education level: `less than grade 9`, `grade 10-12, not matriculated`, `grade 10-12, matriculated`, or `post-secondary`. |
+| `sex`                 | text    | All participants are `female` in this dataset. |
+
+---
+
+## File 3: `02_qpcr_results_yogurt.csv`
+
+**What one row represents:** one sample's qPCR results for three bacterial
+targets. qPCR (quantitative polymerase chain reaction) is a lab technique that
+measures how much bacterial DNA is present.
+
+```{r read-qpcr}
+qpcr <- read_csv(file.path(data_path, "02_qpcr_results_yogurt.csv"))
+glimpse(qpcr)
+```
+
+| Column           | Type    | Meaning |
+|------------------|---------|---------|
+| `sample_id`      | text    | Links to `sample_ids$sample_id`. |
+| `qpcr_bacteria`  | number  | **Total bacteria** — the total amount of bacterial DNA. Larger numbers mean more bacteria. |
+| `qpcr_crispatus` | number  | Amount of *Lactobacillus crispatus* (a "good" vaginal bacterium) DNA. |
+| `qpcr_iners`     | number  | Amount of *Lactobacillus iners* (another vaginal bacterium) DNA. |
+
+All qPCR values are in **gene copies per mL** of sample — higher numbers mean
+more of that bacterium was present.
+
+---
+
+## File 4: `03_luminex_results_yogurt.csv`
+
+**What one row represents:** one cytokine measurement for one sample. Because
+each sample was tested for multiple cytokines, each `sample_id` appears
+several times (once per cytokine). This is **long-format** (or "tidy") data.
+
+Cytokines are small proteins the immune system uses to send signals. They can
+be thought of as "chemical messengers" that tell immune cells what to do.
+
+```{r read-luminex}
+luminex <- read_csv(file.path(data_path, "03_luminex_results_yogurt.csv"))
+glimpse(luminex)
+```
+
+| Column      | Type    | Meaning |
+|-------------|---------|---------|
+| `sample_id` | text    | Links to `sample_ids$sample_id`. |
+| `cytokine`  | text    | Which cytokine was measured. Each row is one of these: |
+|             |         | &nbsp;&nbsp;• `IL-1a`, `IL-1b`, `IL-6`, `IL-8`, `IL-10` — interleukins (cell signalling) |
+|             |         | &nbsp;&nbsp;• `TNFa` — tumour necrosis factor alpha (inflammation signal) |
+|             |         | &nbsp;&nbsp;• `IFN-Y` — interferon gamma (immune activation) |
+|             |         | &nbsp;&nbsp;• `IP-10`, `MIG`, `MIP-3a` — chemokines (attract immune cells) |
+| `conc`      | number  | **Concentration** in pg/mL (picograms per millilitre). A higher number means more of that cytokine was present. |
+| `limits`    | text    | Whether the value is reliable: `within limits` (good) or `out of range` (either below the detection limit or above it — the value is less trustworthy). |
+
+---
+
+## How the files connect
+
+```{r linking-tables, message=FALSE}
+# Example: join everything into one wide table
+sample_ids %>%
+  inner_join(metadata, by = "pid") %>%
+  inner_join(qpcr, by = "sample_id") %>%
+  head(10)
+```
+
+```{r, message=FALSE}
+# Example: join luminex (needs to stay long — or spread it wide)
+sample_ids %>%
+  inner_join(luminex, by = "sample_id") %>%
+  filter(cytokine == "IL-8") %>%
+  head(10)
+```
+
+---
+
+## Quick summary
+
+```{r summary}
+# How many participants?
+n_participants <- n_distinct(sample_ids$pid)
+n_yogurt <- n_distinct(metadata$pid[metadata$arm == "yogurt"])
+n_control <- n_distinct(metadata$pid[metadata$arm == "unchanged_diet"])
+
+# How many samples?
+n_samples <- nrow(sample_ids)
+
+cat("Participants:", n_participants,
+    "(", n_yogurt, "yogurt,", n_control, "control)\n")
+cat("Samples:", n_samples, "\n")
+cat("Cytokine measurements:", nrow(luminex), "\n")
+```
+
+```{r arms-timepoints}
+sample_ids %>%
+  count(arm, time_point) %>%
+  knitr::kable(col.names = c("Arm", "Time point", "Samples"))
+```
